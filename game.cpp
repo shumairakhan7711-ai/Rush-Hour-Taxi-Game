@@ -64,7 +64,7 @@ void SetCanvasSize(int width, int height) {
 //  To change the car's appearance, modify what's inside here.
 // ============================================================
 void drawCar() {
-    DrawSquare(carX, carY, 20, colors[WHITE]);
+    DrawSquare(carX, carY, 20, colors[BLUE]);
 }
 
 
@@ -102,6 +102,7 @@ void moveDemoCar() {
 //
 //  To add new objects, call drawing functions from util.h here.
 // ============================================================
+void drawBoard();
 void GameDisplay() {
 
     // --- Set background color (Red, Green, Blue, Alpha) ---
@@ -109,6 +110,7 @@ void GameDisplay() {
     // Currently set to solid black.
     glClearColor(0.0, 0.0, 0.0, 1.0);
     glClear(GL_COLOR_BUFFER_BIT);   // apply the background color
+    drawBoard();
 
     // --- Draw game objects ---
 
@@ -125,10 +127,10 @@ void GameDisplay() {
     DrawTriangle(300, 450,   // vertex 1 (x1, y1)
                  340, 450,   // vertex 2 (x2, y2)
                  320, 490,   // vertex 3 (x3, y3)
-                 colors[MISTY_ROSE]);
+                 colors[PURPLE]);
 
     // A vertical line from (550, 50) to (550, 480) with thickness 10
-    DrawLine(550, 50, 550, 480, 10, colors[MISTY_ROSE]);
+    DrawLine(550, 50, 550, 480, 10, colors[PURPLE]);
 
     // Three red circles in a row (like traffic lights or lives)
     DrawCircle(50, 670, 10, colors[RED]);
@@ -296,8 +298,8 @@ void MouseClicked(int button, int state, int x, int y) {
 // ============================================================
 int main(int argc, char* argv[]) {
 
-    int windowWidth  = 1020;
-    int windowHeight = 840;
+    int windowWidth  = 800;
+    int windowHeight = 800;
 
     InitRandomizer();                              // seed the random number generator
 
@@ -322,4 +324,26 @@ int main(int argc, char* argv[]) {
     glutMainLoop();
 
     return 0;
+}
+void drawBoard()
+{
+    int cellSize = 40;
+
+    for (int row = 0; row < 20; row++)
+    {
+        for (int col = 0; col < 20; col++)
+        {
+            int x = col * cellSize;
+            int y = row * cellSize;
+
+            if ((row + col) % 2 == 0)
+            {
+                DrawSquare(x, y, cellSize, colors[WHITE]);
+            }
+            else
+            {
+                DrawSquare(x, y, cellSize, colors[MISTY_ROSE]);
+            }
+        }
+    }
 }
