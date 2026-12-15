@@ -102,6 +102,8 @@ void moveDemoCar() {
 //
 //  To add new objects, call drawing functions from util.h here.
 // ============================================================
+void drawRoads();
+void drawBuildings();
 void drawBoard();
 void GameDisplay() {
 
@@ -111,6 +113,12 @@ void GameDisplay() {
     glClearColor(0.0, 0.0, 0.0, 1.0);
     glClear(GL_COLOR_BUFFER_BIT);   // apply the background color
     drawBoard();
+    drawRoads();
+    drawBuildings();
+    
+    
+
+    
 
     // --- Draw game objects ---
 
@@ -346,4 +354,63 @@ void drawBoard()
             }
         }
     }
+}
+void drawRoads()
+{
+    // Horizontal black blocks
+    for (int x = 320; x <= 760; x += 40)
+        DrawSquare(x, 640, 40, colors[BLACK]);
+
+    for (int x = 80; x <= 160; x += 40)
+        DrawSquare(x, 680, 40, colors[BLACK]);
+
+    for (int x = 560; x <= 760; x += 40)
+        DrawSquare(x, 280, 40, colors[BLACK]);
+
+    for (int x = 240; x <= 400; x += 40)
+        DrawSquare(x, 240, 40, colors[BLACK]);
+
+    for (int x = 240; x <= 320; x += 40)
+        DrawSquare(x, 400, 40, colors[BLACK]);
+
+    for (int x = 520; x <= 600; x += 40)
+        DrawSquare(x, 480, 40, colors[BLACK]);
+}
+
+void drawBuildings()
+{
+    // Vertical black blocks
+    for (int y = 520; y <= 600; y += 40)
+        DrawSquare(240, y, 40, colors[BLACK]);
+
+    for (int y = 480; y <= 520; y += 40)
+        DrawSquare(80, y, 40, colors[BLACK]);
+
+    for (int y = 400; y <= 560; y += 40)
+        DrawSquare(480, y, 40, colors[BLACK]);
+
+    for (int y = 440; y <= 560; y += 40)
+        DrawSquare(720, y, 40, colors[BLACK]);
+
+    for (int y = 160; y <= 360; y += 40)
+        DrawSquare(160, y, 40, colors[BLACK]);
+
+    for (int y = 240; y <= 280; y += 40)
+        DrawSquare(400, y, 40, colors[BLACK]);
+
+    for (int y = 40; y <= 120; y += 40)
+        DrawSquare(320, y, 40, colors[BLACK]);
+
+    for (int y = 160; y <= 240; y += 40)
+        DrawSquare(560, y, 40, colors[BLACK]);
+
+    // Small blocks
+    DrawSquare(640, 40, 40, colors[BLACK]);
+    DrawSquare(680, 40, 40, colors[BLACK]);
+
+    // Big square on the left
+    DrawSquare(40, 280, 40, colors[BLACK]);
+    DrawSquare(80, 280, 40, colors[BLACK]);
+    DrawSquare(40, 320, 40, colors[BLACK]);
+    DrawSquare(80, 320, 40, colors[BLACK]);
 }
