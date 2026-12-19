@@ -11,7 +11,10 @@
 //  Read the comments carefully – every section is explained.
 // ============================================================
 
-#include "util.h"    // drawing helpers (DrawCircle, DrawSquare, etc.)
+#include <iostream>  // for cout / cin
+#include "util.h" 
+ #include "partner2.h"
+                    // drawing helpers (DrawCircle, DrawSquare, etc.)
 #include <iostream>  // for cout / cin
 #include <string>    // for string
 #include <cmath>     // for cos, sin, sqrt, etc.
@@ -104,6 +107,7 @@ void moveDemoCar() {
 // ============================================================
 void drawRoads();
 void drawBuildings();
+
 void drawBoard();
 void GameDisplay() {
 
@@ -115,6 +119,13 @@ void GameDisplay() {
     drawBoard();
     drawRoads();
     drawBuildings();
+    drawHUD(score);
+if (gameState == 2) {
+    drawEndScreen(score);
+    glutSwapBuffers();
+    return;
+}
+
     
     
 
@@ -232,6 +243,8 @@ void Timer(int unused) {
 
     // Move the demo car back and forth automatically
     moveDemoCar();
+    updateGameTimer(score);
+
 
     // Schedule the next Timer call (100 ms = 0.1 seconds from now)
     glutTimerFunc(100, Timer, 0);
@@ -309,7 +322,12 @@ int main(int argc, char* argv[]) {
     int windowWidth  = 800;
     int windowHeight = 800;
 
-    InitRandomizer();                              // seed the random number generator
+
+
+    InitRandomizer(); //SEED THE RANDOM NUMBER GENERATOR
+    loadHighScores();
+      gameState = 1;
+                             
 
     glutInit(&argc, argv);                         // initialize the graphics library
     glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGBA);  // use double-buffering for smooth animation
