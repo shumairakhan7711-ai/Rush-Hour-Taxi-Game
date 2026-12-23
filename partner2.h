@@ -1,8 +1,4 @@
 
-// Partner 2 - Game Logic and Features
-// This file shows Partner 2's part. It is not included anywhere.
-// The complete game is in game.cpp.
- 
 void loadLeaderboard() {
     for (int i = 0; i < 5; i++) highScores[i] = 0;
     ifstream fin("leaderboard.txt");
