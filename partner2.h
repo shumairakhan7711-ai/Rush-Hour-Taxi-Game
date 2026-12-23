@@ -1,121 +1,55 @@
-#ifndef PARTNER2_H
 #define PARTNER2_H
-
-#include "util.h"
-#include <iostream>
-#include <fstream>
-#include <string>
-#include <cmath>
-#include <cstdlib>
-using namespace std;
-
-const int N = 20;
-const int CS = 40;
-const int OX = 20;
-const int OY = 20;
-const int NUM_ITEMS = 6;
-const int MAX_CARS = 12;
-const int GAME_TIME = 180;
-
-struct Item {
-    int type;
-    int col, row;
-    int state;
-    int destC, destR;
-};
-
-struct Car {
-    int col, row;
-    int dc, dr;
-};
-
-bool wall[N][N];
-bool tree[N][N];
-Item items[NUM_ITEMS];
-Car cars[MAX_CARS];
-
-int activeCars = 5;
-int carSpeedTick = 5;
-int lastDropCount = 0;
-
-int taxiC = 0, taxiR = 0;
-int carrying = -1;
-int score = 0;
-int delivered = 0;
-int timeLeft = GAME_TIME;
-int tickCount = 0;
-bool gameOver = false;
-string message = "Find a person or package!";
-string playerName = "Player";
-
-const int MAX_SCORES = 5;
-string* topNames = new string[MAX_SCORES];
-int* topScores = new int[MAX_SCORES];
-bool scoreSaved = false;
-
-bool inBoard(int c, int r) {
-    return c >= 0 && c < N && r >= 0 && r < N;
+ 
+void loadLeaderboard() {
+    for (int i = 0; i < 5; i++) highScores[i] = 0;
+    ifstream fin("leaderboard.txt");
+    if (fin.is_open()) {
+        for (int i = 0; i < 5 && fin >> highScores[i]; i++);
+        fin.close();
+    }
 }
-
+ 
+void saveToLeaderboard(int finalScore) {
+    if (scoreSaved) return;
+    scoreSaved = true;
+ 
+    loadLeaderboard();
+    int temp[6];
+    for (int i = 0; i < 5; i++) temp[i] = highScores[i];
+    temp[5] = finalScore;
+ 
+    for (int i = 0; i < 6; i++) {
+        for (int j = i + 1; j < 6; j++) {
+            if (temp[j] > temp[i]) {
+                int swapVal = temp[i];
+                temp[i] = temp[j];
+                temp[j] = swapVal;
+            }
+        }
+    }
+ 
+    ofstream fout("leaderboard.txt");
+    for (int i = 0; i < 5; i++) {
+        highScores[i] = temp[i];
+        if (fout.is_open()) fout << highScores[i] << endl;
+    }
+    if (fout.is_open()) fout.close();
+}
+ 
 bool waitingItemAt(int c, int r) {
     for (int i = 0; i < NUM_ITEMS; i++)
         if (items[i].state == 0 && items[i].col == c && items[i].row == r)
             return true;
     return false;
 }
-
+ 
 int carAt(int c, int r, int ignore) {
     for (int i = 0; i < activeCars; i++)
         if (i != ignore && cars[i].col == c && cars[i].row == r)
             return i;
     return -1;
 }
-
-void loadLeaderboard() {
-    for (int i = 0; i < MAX_SCORES; i++) {
-        *(topNames + i) = "---";
-        *(topScores + i) = 0;
-    }
-    ifstream inFile("highscores.txt");
-    if (!inFile.is_open()) {
-        ofstream outFile("highscores.txt");
-        for (int i = 0; i < MAX_SCORES; i++)
-            outFile << "--- 0" << endl;
-        outFile.close();
-        return;
-    }
-    for (int i = 0; i < MAX_SCORES; i++) {
-        if (!(inFile >> *(topNames + i) >> *(topScores + i))) break;
-    }
-    inFile.close();
-}
-
-void saveLeaderboard(string name, int finalScore) {
-    loadLeaderboard();
-    if (finalScore > *(topScores + MAX_SCORES - 1)) {
-        *(topNames + MAX_SCORES - 1) = name;
-        *(topScores + MAX_SCORES - 1) = finalScore;
-        for (int i = 0; i < MAX_SCORES - 1; i++) {
-            for (int j = 0; j < MAX_SCORES - i - 1; j++) {
-                if (*(topScores + j) < *(topScores + j + 1)) {
-                    int ts = *(topScores + j);
-                    *(topScores + j) = *(topScores + j + 1);
-                    *(topScores + j + 1) = ts;
-                    string tn = *(topNames + j);
-                    *(topNames + j) = *(topNames + j + 1);
-                    *(topNames + j + 1) = tn;
-                }
-            }
-        }
-        ofstream outFile("highscores.txt");
-        if (outFile.is_open()) {
-            for (int i = 0; i < MAX_SCORES; i++)
-                outFile << *(topNames + i) << " " << *(topScores + i) << endl;
-            outFile.close();
-        }
-    }
-}
-
+ 
 bool taxiCanEnter(int c, int r) {
     if (!inBoard(c, r)) return false;
     if (wall[r][c] || tree[r][c]) return false;
@@ -123,30 +57,30 @@ bool taxiCanEnter(int c, int r) {
     if (carAt(c, r, -1) != -1) return false;
     return true;
 }
-
+ 
 void moveTaxi(int dc, int dr) {
     if (gameOver) return;
     int nc = taxiC + dc;
     int nr = taxiR + dr;
-
+ 
     if (taxiCanEnter(nc, nr)) {
         taxiC = nc;
         taxiR = nr;
-        for (int i = 0; i < activeCars; i++) {
-            if (abs(taxiC - cars[i].col) + abs(taxiR - cars[i].row) == 1) {
-                score += 1;
-                message = "Overtake! +1 point";
-                break;
-            }
-        }
     } else {
+        // hit something (or tried to leave the board)
         if (inBoard(nc, nr)) {
             score -= 2;
             message = "Crash! -2 points";
+            if (score <= -20) {
+                gameOver = true;
+                playerWon = false;
+                message = "Too many crashes! You lose!";
+                saveToLeaderboard(score);
+            }
         }
     }
 }
-
+ 
 void chooseDestination(int i) {
     while (true) {
         int c = rand() % N;
@@ -159,105 +93,135 @@ void chooseDestination(int i) {
         return;
     }
 }
-
+ 
+void increaseCarsAndSpeed() {
+    if (activeCars < NUM_CARS) activeCars++;
+    if (carSpeedTicks > 2) {
+        carSpeedTicks--;
+    }
+}
+ 
 void spacePressed() {
     if (gameOver) return;
-
     if (carrying == -1) {
-        for (int i = 0; i < NUM_ITEMS; i++) {
-            if (items[i].state != 0) continue;
-            int d = abs(items[i].col - taxiC) + abs(items[i].row - taxiR);
-            if (d == 1) {
-                items[i].state = 1;
-                carrying = i;
-                chooseDestination(i);
-                message = (items[i].type == 0) ? "Passenger picked up! Go to GREEN."
-                                               : "Package picked up! Go to GREEN.";
-                return;
-            }
-        }
-        message = "Nobody next to the taxi.";
-    } else {
-        Item &it = items[carrying];
-        if (taxiC == it.destC && taxiR == it.destR) {
-            it.state = 2;
-            int pts = (it.type == 0) ? 20 : 10;
-            score += pts;
-            delivered++;
-            carrying = -1;
-            message = "Delivered! +" + Num2Str(pts);
-
-            if (delivered >= lastDropCount + 2) {
-                lastDropCount += 2;
-                if (activeCars < MAX_CARS) {
-                    cars[activeCars].col = 1;
-                    cars[activeCars].row = 1;
-                    cars[activeCars].dc = 1;
-                    cars[activeCars].dr = 0;
-                    activeCars++;
-                }
-                if (carSpeedTick > 2) carSpeedTick--;
-            }
-
-            if (delivered == NUM_ITEMS) {
-                gameOver = true;
-                message = (score >= 100) ? "You Win! Score >= 100" : "Delivered all, but Score < 100!";
-                if (!scoreSaved) {
-                    saveLeaderboard(playerName, score);
-                    scoreSaved = true;
-                }
-            }
-        } else {
-            message = "Drop only at the GREEN cell!";
-        }
-    }
+ 
+for (int i = 0; i < NUM_ITEMS; i++) {
+if (items[i].state != 0) continue;
+int d = abs(items[i].col - taxiC) + abs(items[i].row - taxiR);
+if (d == 1) {
+items[i].state = 1;
+carrying = i;
+chooseDestination(i);
+message = (items[i].type == 0) ? "Passenger picked up! Go to GREEN."
+: "Package picked up! Go to GREEN.";
+return;
 }
-
+}
+message = "Nobody next to the taxi.";
+} else {
+Item &it = items[carrying];
+if (taxiC == it.destC && taxiR == it.destR) {
+it.state = 2;
+int pts = (it.type == 0) ? 20 : 10;
+score += pts;
+delivered++;
+carrying = -1;
+message = "Delivered! +" + Num2Str(pts);
+if (delivered % 2 == 0 && delivered < NUM_ITEMS) {
+increaseCarsAndSpeed();
+message = "Delivered! Cars & speed UP!";
+}
+if (delivered == NUM_ITEMS) {
+gameOver = true;
+playerWon = true;
+message = "All delivered! You win!";
+saveToLeaderboard(score);
+}
+} else {
+message = "Drop only at the GREEN cell!";
+}
+}
+}
+ 
 void moveCars() {
-    for (int i = 0; i < activeCars; i++) {
-        int nc = cars[i].col + cars[i].dc;
-        int nr = cars[i].row + cars[i].dr;
-
-        bool blocked = !inBoard(nc, nr) || wall[nr][nc] || tree[nr][nc] ||
-                       waitingItemAt(nc, nr) || carAt(nc, nr, i) != -1;
-
-        if (!blocked && nc == taxiC && nr == taxiR) {
-            if (!gameOver) {
-                score -= 5;
-                message = "A car hit you! -5 points";
-            }
-            blocked = true;
-        }
-
-        if (blocked) {
-            cars[i].dc = -cars[i].dc;
-            cars[i].dr = -cars[i].dr;
-        } else {
-            cars[i].col = nc;
-            cars[i].row = nr;
-        }
-    }
+for (int i = 0; i < activeCars; i++) {
+int nc = cars[i].col + cars[i].dc;
+int nr = cars[i].row + cars[i].dr;
+bool blocked = !inBoard(nc, nr) || wall[nr][nc] || tree[nr][nc] ||
+waitingItemAt(nc, nr) || carAt(nc, nr, i) != -1;
+if (!blocked && nc == taxiC && nr == taxiR) {
+if (!gameOver) {
+score -= 5;
+message = "A car hit you! -5 points";
+if (score <= -20) {
+gameOver = true;
+playerWon = false;
+message = "Too many crashes! You lose!";
+saveToLeaderboard(score);
 }
-
-void updateTimerLogic() {
-    if (!gameOver) {
-        tickCount++;
-        if (tickCount % carSpeedTick == 0) {
-            moveCars();
-        }
-        if (tickCount % 10 == 0) {
-            timeLeft--;
-            if (timeLeft <= 0) {
-                timeLeft = 0;
-                gameOver = true;
-                message = (score >= 100) ? "Time Up! YOU WIN!" : "Time Up! YOU LOSE!";
-                if (!scoreSaved) {
-                    saveLeaderboard(playerName, score);
-                    scoreSaved = true;
-                }
-            }
-        }
-    }
 }
-
+blocked = true;
+}
+if (blocked) {
+cars[i].dc = -cars[i].dc;
+cars[i].dr = -cars[i].dr;
+} else {
+cars[i].col = nc;
+cars[i].row = nr;
+}
+}
+}
+ 
+void NonPrintableKeys(int key, int x, int y) {
+if (key == GLUT_KEY_LEFT) {
+moveTaxi(-1, 0);
+}
+else if (key == GLUT_KEY_RIGHT) {
+moveTaxi(1, 0);
+}
+else if (key == GLUT_KEY_UP) {
+moveTaxi(0, -1);   // row 0 is the top
+}
+else if (key == GLUT_KEY_DOWN) {
+moveTaxi(0, 1);
+}
+glutPostRedisplay();    
+}
+ 
+void PrintableKeys(unsigned char key, int x, int y) {
+ 
+if (key == 27) {
+exit(0);
+}
+if (key == ' ') {
+spacePressed();
+}
+if (key == 'r' || key == 'R') {
+initGame();
+}
+glutPostRedisplay();    
+}
+ 
+void Timer(int unused) {
+if (!gameOver) {
+tickCount++;
+if (tickCount % carSpeedTicks == 0) {
+moveCars();
+}
+if (tickCount % 10 == 0) {      
+timeLeft--;
+if (timeLeft <= 0) {
+timeLeft = 0;
+gameOver = true;
+playerWon = false;
+message = "Time is up! You lose!";
+saveToLeaderboard(score);
+}
+}
+}
+ 
+glutTimerFunc(100, Timer, 0);
+glutPostRedisplay();    
+}
+ 
 #endif
