@@ -1,5 +1,3 @@
-Game
- · CPP
 // ===========================================================
 //  game.cpp  –  Rush Hour Game
 //  Department of Computing
