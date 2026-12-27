@@ -1,4 +1,4 @@
-Humaira khan 260201038-- Amaan Fatima 260201084
+//Humaira khan 260201038-- Amaan Fatima 260201084
 // ===========================================================
 //  game.cpp  –  Rush Hour Game
 //  Department of Computing
